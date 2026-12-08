@@ -1,0 +1,163 @@
+/* paper-referee · view layer（v2.0 三视图）
+   加载顺序：paperskills-common/assets/style.css → 本文件。
+   本文件只管"审稿专属"：三视图切换、P 档配色、环节色标、稿件概要、三条横条图、
+   sticky 目录、证据材料（文本/图/表）呈现。基础排版一律在 common 里。 */
+
+/* ---------- 三视图切换：纯 CSS radio，零 JS ---------- */
+input[name="view"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+nav.switches {
+  display: flex; width: fit-content; margin: 22px 0 0;
+  border: 1px solid var(--line); border-radius: 4px; overflow: hidden;
+  font: 13px/1 system-ui, sans-serif; background: #faf8f3;
+}
+nav.switches label {
+  padding: 10px 20px; cursor: pointer; color: var(--muted);
+  border-right: 1px solid var(--line); user-select: none;
+}
+nav.switches label:last-child { border-right: 0; }
+nav.switches label:hover { color: var(--accent); }
+
+#v-pri:checked   ~ nav.switches label[for="v-pri"],
+#v-stage:checked ~ nav.switches label[for="v-stage"],
+#v-form:checked  ~ nav.switches label[for="v-form"] { background: var(--accent); color: #fff; }
+
+.views { margin-top: 14px; }
+.view { display: none; }
+#v-pri:checked   ~ .views .view-pri   { display: block; }
+#v-stage:checked ~ .views .view-stage { display: block; }
+#v-form:checked  ~ .views .view-form  { display: block; }
+
+/* ---------- 版面：sticky 目录 + 正文 ---------- */
+.layout { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 34px; align-items: start; }
+.sidebar { position: sticky; top: 20px; align-self: start; }
+.stream { min-width: 0; }
+
+.toc { border: 1px solid var(--line); background: #faf8f3; padding: 14px 16px; }
+.toc h3 { margin: 0 0 8px; font: 600 11.5px/1.5 system-ui, sans-serif;
+          letter-spacing: .1em; color: var(--muted); }
+.toc ol { margin: 0; padding-left: 16px; font: 12.5px/1.75 system-ui, sans-serif; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; border-bottom: 1px dotted #cfc7b8; }
+.toc a:hover { color: var(--accent); }
+.toc .n { color: var(--muted); font-size: 11px; margin-left: 4px; }
+.toc ul { list-style: none; margin: 2px 0 6px; padding-left: 12px; }
+.toc ul a { font-size: 12px; color: var(--muted); border-bottom: none; }
+
+/* ---------- P 档色标：色块旁必须有文字 ---------- */
+.sev { font: 11px/1.5 ui-monospace, Consolas, monospace; padding: 1px 7px;
+       border-radius: 3px; border: 1px solid; white-space: nowrap; }
+.sev-P0 { color: #8c1d16; background: #fdeceb; border-color: #f0c6c2; }
+.sev-P1 { color: #7a4b00; background: #fdf5e3; border-color: #ecd9ad; }
+.sev-P2 { color: #40566b; background: #f0f4f8; border-color: #d3dee8; }
+
+.finding.is-P0 .ftitle { border-left: 3px solid #B3261E; padding-left: 9px; }
+.finding.is-P1 .ftitle { border-left: 3px solid #A8762A; padding-left: 9px; }
+.finding.is-P2 .ftitle { border-left: 3px solid #4A6472; padding-left: 9px; }
+
+.stage-tag { font: 11.5px/1.5 system-ui, sans-serif; color: var(--muted);
+             background: #f3efe6; padding: 1px 8px; border-radius: 10px; }
+
+/* ---------- 环节色标 ---------- */
+h2[data-stage]::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  margin-right: 8px; vertical-align: 2px; background: var(--line);
+}
+h2[data-stage="lang"]::before   { background: #3f7d5a; }
+h2[data-stage="logic"]::before  { background: #7a5c22; }
+h2[data-stage="method"]::before { background: #1f5fbf; }
+h2[data-stage="format"]::before { background: #6b4c8a; }
+h2[data-stage="venue"]::before  { background: #a3231b; }
+h2[data-stage="ref"]::before    { background: #2f6f75; }
+h2[data-stage="ethics"]::before { background: #8a5a00; }
+
+/* ---------- 稿件概要（六节，客观复述） ---------- */
+.brief { margin: 26px 0 6px; border: 1px solid var(--line); background: #fdfcf9; }
+.brief > h2 { margin: 0; padding: 14px 20px 10px; font-size: 15px; border-bottom: 1px solid var(--line); }
+.brief > h2 .note { font: 400 11.5px/1.6 system-ui, sans-serif; color: var(--muted); margin-left: 10px; }
+.brief-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.brief-grid section { padding: 12px 20px; border-bottom: 1px solid #f0ece3; }
+.brief-grid section:nth-child(odd) { border-right: 1px solid #f0ece3; }
+.brief-grid h4 { margin: 0 0 6px; font: 600 12px/1.5 system-ui, sans-serif; color: var(--accent); }
+.brief-grid p, .brief-grid li { margin: 0; font-size: 13.5px; line-height: 1.7; }
+.brief-grid ul { margin: 0; padding-left: 16px; }
+.brief-grid table { width: 100%; border-collapse: collapse; font: 12.5px/1.6 system-ui, sans-serif; }
+.brief-grid th, .brief-grid td { border-bottom: 1px solid #eee9df; padding: 3px 6px; text-align: left; }
+
+/* ---------- 汇总横条图（纯 CSS） ---------- */
+.summary { margin: 30px 0 0; }
+.summary h2 { margin-bottom: 12px; }
+.bars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.barblock h4 { margin: 0 0 8px; font: 600 11.5px/1.5 system-ui, sans-serif;
+               letter-spacing: .06em; color: var(--muted); }
+.bar { display: grid; grid-template-columns: 64px minmax(0, 1fr) 26px; gap: 8px;
+       align-items: center; font: 12px/1.6 system-ui, sans-serif; margin: 5px 0; }
+.bar .track { display: block; height: 9px; background: #f0ece3; border-radius: 5px; overflow: hidden; }
+.bar .fill { display: block; height: 100%; border-radius: 5px; background: #b9ac93; }
+.bar .val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fill-P0 { background: #B3261E; } .fill-P1 { background: #A8762A; } .fill-P2 { background: #4A6472; }
+.fill-lang { background: #3f7d5a; } .fill-logic { background: #7a5c22; }
+.fill-method { background: #1f5fbf; } .fill-format { background: #6b4c8a; }
+.fill-venue { background: #a3231b; } .fill-ref { background: #2f6f75; }
+.fill-ethics { background: #8a5a00; }
+.fill-text { background: #6b675f; } .fill-figure { background: #8a6f2e; } .fill-table { background: #46606e; }
+
+/* ---------- 单条：材料三选一 ---------- */
+.material { margin: 0; }
+.material .caption { font: 12.5px/1.7 system-ui, sans-serif; color: var(--muted); margin-top: 6px; }
+
+/* 文本 */
+blockquote.quote { margin: 0; padding: 10px 14px; background: #fbf9f5;
+                   border-left: 3px solid var(--line); font-size: 14px; }
+
+/* 图：原图 + 叠加层，可切 */
+figure.annot { margin: 0; max-width: 100%; }
+figure.annot .wrap { position: relative; display: inline-block; max-width: 100%; }
+figure.annot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
+figure.annot .overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+figure.annot .overlay text { font: 10px/1 system-ui, sans-serif; fill: #1f5fbf; }
+.annot-toggle { display: flex; gap: 8px; align-items: center; margin: 6px 0 0;
+                font: 12px/1.5 system-ui, sans-serif; color: var(--muted); }
+.annot-toggle input { margin: 0; }
+.annot-toggle label { cursor: pointer; }
+.annot-toggle input:not(:checked) ~ span.wrap .overlay { display: none; }
+
+/* 表 */
+table.data { width: 100%; border-collapse: collapse; font: 12.5px/1.65 system-ui, sans-serif; }
+table.data th, table.data td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; }
+table.data th { background: #faf8f3; font-weight: 600; }
+table.data td.hi { background: var(--mark); color: #8c1d16; font-weight: 600; }
+table.data td code { font: 12px ui-monospace, Consolas, monospace; }
+
+/* ---------- 回到目录 ---------- */
+a.back { display: inline-block; margin-top: 10px; font: 11.5px/1.5 system-ui, sans-serif;
+         color: var(--muted); text-decoration: none; border-bottom: 1px dotted #cfc7b8; }
+a.back:hover { color: var(--accent); }
+
+/* ---------- 决策摘要 ---------- */
+section.decision { margin: 44px 0 0; padding: 18px 24px; background: #faf8f3;
+                   border: 1px solid var(--line); border-left: 4px solid var(--band-bar); }
+section.decision h2 { margin: 0 0 10px; border-bottom: 1px solid var(--band-edge); }
+section.decision .note { font: 12px/1.7 system-ui, sans-serif; color: var(--muted); }
+section.decision ol { font: 13.5px/1.8; }
+
+/* ---------- 候选 ---------- */
+section.candidates { margin: 34px 0 0; }
+section.candidates h2 { font-size: 15px; }
+section.candidates .cand { padding: 8px 0; border-bottom: 1px dashed var(--line);
+                           font: 13px/1.75 system-ui, sans-serif; }
+section.candidates .why { color: var(--muted); font-size: 12.5px; }
+
+/* ---------- 打印：三套全展开 + 分页 ---------- */
+@media print {
+  nav.switches { display: none !important; }
+  .view { display: block !important; }
+  .view-stage, .view-form { break-before: page; }
+  .layout { display: block; }
+  .sidebar { position: static; }
+  .toc { break-inside: avoid; }
+  a.back { display: none; }
+  .sev { border: 0; padding: 0; }
+  .annot-toggle { display: none; }
+  figure.annot .overlay { display: block !important; }
+}

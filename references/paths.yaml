@@ -1,0 +1,250 @@
+# paper-referee · paths.yaml v2.0
+#
+# 作用：把 routing.yaml 里的 asset id（PR6.lint）解析成磁盘真路径。
+# v2.0 相对 v1.0 的改动（对应《任务五_补充_额外要求》追加三）：
+#   - 不再写任何绝对路径（红线 13）；
+#   - 改成三层解析：env → sibling（同级目录） → search（常见安装位置）；
+#   - 解析结果缓存进 paths.local.yaml（gitignore），下次直接读；
+#   - 每个 skill 用 frontmatter 的 `name:` 匹配，而不是靠目录名碰运气。
+#
+# 三层为什么要这么排：
+#   ① env  —— 服务器/多环境部署，管理员显式指定
+#   ② sibling —— "把几个 skill 放同一个目录就能跑"，这是最自然的使用方式，必须真的成立
+#   ③ search —— 本机常见安装位置兜底
+#
+# 解析不到怎么办：标 MISSING，**不许猜一个路径顶上**；由 setup_paths.py 交互确认。
+
+version: 2.0
+cache: paths.local.yaml
+
+resolution:
+  - kind: env
+    var: PAPER_SKILLS_HOME
+  - kind: env
+    var: PR_SKILLS_ROOT
+  - kind: sibling
+    pattern: "${SKILL_ROOT}/../*/SKILL.md"
+  - kind: search
+    roots:
+      - "~/.workbuddy/skills"
+      - "~/.codex/skills"
+      - "<skill_root>/_deps"          # fetch_deps.py 拉到的地方
+      - "~/WorkBuddy/*/_deps"          # 工作区级 _deps（通配，不写死用户名）
+      - "~/WorkBuddy/*/skills-src"     # 平铺安装的第三方 skill
+
+# 6 个依赖：hint 是常见相对位置（可为多级），name 用于同级目录按 frontmatter 匹配
+skills:
+  "#4":
+    hint: "fact-checker-skill"
+    name: "fact-checker"
+    note: "无脚本；靠联网检索"
+  "#5":
+    hint: "academic-paper-reviewer"
+    name: "academic-paper-reviewer"
+    note: "5 座位 + 编辑决策信 + re-review"
+  "#6":
+    hint: "scientific-agent-skills/skills/peer-review"
+    name: "peer-review"
+    license: "MIT"
+    note: "11 步 audit + 8 个零依赖脚本"
+  "#8":
+    hint: "Supervisor-Skills/skills/pre-submission-reviewer"
+    name: "pre-submission-reviewer"
+    license: "CC-BY-NC-SA-4.0"
+    note: "语言与格式唯一主力；纯 Markdown 无脚本"
+  "#11":
+    hint: "Nature-Paper-Skills/skills/core/submission-audit"
+    name: "submission-audit"
+    license: "MIT（仓库主体；部分目录 Apache-2.0）"
+    note: "带 check_figure_refs.py"
+  "#12":
+    hint: "academic-writing-skills/skills/paper-review"
+    name: "paper-review"
+    license: "MIT"
+    note: "分轮次 memo；revision 的骨架"
+
+# kind: skill = SKILL.md 入口；python = 可执行脚本；doc = 规范文档；asset = 模板/数据
+assets:
+
+  # ---------- #4 引用存在性 ----------
+  - id: PR4.skill
+    skill: "#4"
+    rel: "SKILL.md"
+    kind: skill
+    requires_network: true
+    note: "无脚本；Phase-3 靠检索，判定为布尔值。自带的 Overall Credibility Score 不进报告"
+
+  # ---------- #5 五座位 ----------
+  - id: PR5.skill
+    skill: "#5"
+    rel: "SKILL.md"
+    kind: skill
+    note: "5 座位 + 编辑决策信 + Revision Roadmap；座位是视角不是等级"
+
+  - id: PR5.stats_standards
+    skill: "#5"
+    rel: "references/statistical_reporting_standards.md"
+    kind: doc
+
+  - id: PR5.re_review_protocol
+    skill: "#5"
+    rel: "references/re_review_mode_protocol.md"
+    kind: doc
+    note: "revision 的论文层面对照；不能替代逐条 finding 闭合判定"
+
+  - id: PR5.decision_standards
+    skill: "#5"
+    rel: "references/editorial_decision_standards.md"
+    kind: doc
+
+  # ---------- #6 底座 / 脚本层 ----------
+  - id: PR6.skill
+    skill: "#6"
+    rel: "SKILL.md"
+    kind: skill
+    note: "明写 Do not write an acceptance/rejection recommendation"
+
+  - id: PR6.validate_intake
+    skill: "#6"
+    rel: "scripts/validate_review_intake.py"
+    kind: python
+    cli: 'python "{path}" <completed-intake.json>'
+    exit_semantics: "status=READY_FOR_LOCAL_REVIEW 才继续"
+
+  - id: PR6.select_guidelines
+    skill: "#6"
+    rel: "scripts/select_reporting_guidelines.py"
+    kind: python
+    cli: 'python "{path}" <local-profile.json> [--coverage local-coverage.csv]'
+    note: "覆盖率审计，不是打分"
+
+  - id: PR6.validate_claim_evidence
+    skill: "#6"
+    rel: "scripts/validate_claim_evidence.py"
+    kind: python
+    cli: 'python "{path}" <local-claim-matrix.csv>'
+
+  - id: PR6.audit_stats
+    skill: "#6"
+    rel: "scripts/audit_statistics_reproducibility.py"
+    kind: python
+    cli: 'python "{path}" <local-statistics-reproducibility.json>'
+
+  - id: PR6.audit_citations
+    skill: "#6"
+    rel: "scripts/audit_citations.py"
+    kind: python
+    cli: 'python "{path}" <manuscript.md> <references.csv>'
+    capability_gap: "不验证来源是否存在、是否支持结论"
+
+  - id: PR6.scaffold
+    skill: "#6"
+    rel: "scripts/generate_review_scaffold.py"
+    kind: python
+    cli: 'python "{path}" <completed-intake.json> -o <private-review.md>'
+
+  - id: PR6.lint
+    skill: "#6"
+    rel: "scripts/lint_review.py"
+    kind: python
+    cli: 'python "{path}" <private-review.md>'
+    note: "结果只作降级依据，不作定级依据"
+
+  - id: PR6.reporting_catalog
+    skill: "#6"
+    rel: "assets/reporting_guidelines.json"
+    kind: asset
+
+  - id: PR6.intake_template
+    skill: "#6"
+    rel: "assets/review_intake_template.json"
+    kind: asset
+
+  - id: PR6.stats_template
+    skill: "#6"
+    rel: "assets/statistical_reproducibility_template.json"
+    kind: asset
+
+  - id: PR6.claim_matrix_template
+    skill: "#6"
+    rel: "assets/claim_evidence_matrix_template.csv"
+    kind: asset
+
+  - id: PR6.scaffold_template
+    skill: "#6"
+    rel: "assets/review_scaffold_template.md"
+    kind: asset
+
+  # ---------- #8 语言与格式 ----------
+  - id: PR8.skill
+    skill: "#8"
+    rel: "SKILL.md"
+    kind: skill
+    note: "输出 CRITICAL/MAJOR/MINOR + Final score + Submission recommendation。score 不进报告；recommendation 只能改写为投稿就绪度"
+
+  - id: PR8.grammar_rules
+    skill: "#8"
+    rel: "references/grammar-rules.md"
+    kind: doc
+    note: "语言类 finding 必须带规则号，无规则号的不出条目"
+
+  - id: PR8.latex_rules
+    skill: "#8"
+    rel: "references/latex-rules.md"
+    kind: doc
+
+  - id: PR8.figure_patterns
+    skill: "#8"
+    rel: "references/forbidden-patterns.md"
+    kind: doc
+    note: "图件 checklist + 禁用词表（AI 腔词、em-dash）"
+
+  - id: PR8.logic_structure
+    skill: "#8"
+    rel: "references/logic-and-structure.md"
+    kind: doc
+
+  - id: PR8.section_guides
+    skill: "#8"
+    rel: "references/section-guides.md"
+    kind: doc
+
+  # ---------- #11 期刊合规 ----------
+  - id: PR11.skill
+    skill: "#11"
+    rel: "SKILL.md"
+    kind: skill
+
+  - id: PR11.check_figure_refs
+    skill: "#11"
+    rel: "scripts/check_figure_refs.py"
+    kind: python
+    cli: 'python "{path}" <paper.txt> [more.txt ...]'
+    verified: "2026-12-08 本机 --help 通过"
+    capability: "只做引用归集（哪些图号被引用、提及次数、面板集合）"
+    capability_gap: "不读图注、不判断存在性；存在性 = 引用集合 vs 图注集合的人工对差"
+    caveat: "输入若为 pdftotext -layout，双栏会粘连（实测 ED Fig.9 吃掉主图 Fig.9i）"
+
+  # ---------- #12 分轮次 memo ----------
+  - id: PR12.skill
+    skill: "#12"
+    rel: "SKILL.md"
+    kind: skill
+    note: "S0–S4 是严重度（S0 最轻、S4 最重）；R1–R4 才是轮次"
+
+  - id: PR12.round_calibration
+    skill: "#12"
+    rel: "references/round-calibration.md"
+    kind: doc
+    note: "revision 的轮次骨架来源"
+
+  - id: PR12.overlay_contract
+    skill: "#12"
+    rel: "references/overlay-contract.md"
+    kind: doc
+    note: "分学科模块的选择契约；simulate 取分学科检查项前必读"
+
+  - id: PR12.checklist_cases
+    skill: "#12"
+    rel: "references/review-checklist-and-cases.md"
+    kind: doc

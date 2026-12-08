@@ -1,0 +1,391 @@
+# paper-referee · routing.yaml v1.0
+# 基线：02-审稿卷.md §七（按环节划 slot）+ 任务五 §二/§三/§五。
+# 结构对齐 paper-forensics/references/routing.yaml：constants / enum / routes / pipelines / [改] 留痕。
+#
+# 本版对 02-审稿卷 §七 的改动 4 处，逐处标 [改]：
+#   [改]1 原 7 个 slot 拆为 12 条 route：每个 slot 按"谁能出定位证据"拆开，避免一条 route 挂 3 个 skill
+#   [改]2 #12 在 logic.* 单独占一条 route（round_regression），不进 precheck —— 理由见任务五 §二
+#   [改]3 ref.* 拆两条：existence 归 #4，support 归 #5 —— 02-审稿卷 冲突登记第三条禁止 #4 判支持度
+#   [改]4 lang.* 拆两条：grammar 归 #8，terminology 归 #11 —— 3.1 节把术语一致性记在 #11 名下
+#
+# 约定：
+#   primary: null  ⇒ 必须有 action，outputs_to 默认 candidates
+#   outputs_to     ⇒ findings | candidates | findings_if_located
+#                    findings_if_located = 有 evidence_ref（页/节/图/行）才进 findings，否则进 candidates
+#   modes          ⇒ 允许在哪些模式调用；precheck 不允许出现任何 #12 的 route
+#   merge          ⇒ 同一问题被多 skill 提出时的合并规则（见文末 merge_rules）
+
+version: 1.0
+unit: stage-route
+baseline: "02-审稿卷.md §7 预判 v0.1 + 任务五 §二 范围收敛"
+
+constants:
+  severity_levels: [P0, P1, P2]        # 封闭三档，不接受其他写法
+  stage_enum: [lang, logic, method, format, venue, ref, ethics]
+  source_skill_enum: ["#4", "#5", "#6", "#8", "#11", "#12"]
+  title_max_chars: 40                  # 每条 finding 标题硬上限
+  evidence_ref_min: 1                  # 页/节/图/行号至少一项
+  revision_status_enum: [已解决, 部分解决, 未解决, 合理反驳]
+  unresolved_needs_location: true      # 作者声称已改但无定位 → 未解决
+  new_issue_max_severity: P2           # 返修轮新增问题不得高于 P2
+  round_increment: 1                   # 新增问题标 round+1
+  # #6 的脚本默认不传参也能跑，但下列参数必须显式传，否则与 02-审稿卷 的口径不符
+  guideline_selector_venue: required   # select_reporting_guidelines.py --venue 必传
+  lint_required: true                  # lint_review.py 必须跑，结果只作降级依据
+
+# 标签漂移：上游标签的语义与本 skill 的档位不同名也不同义，必须逐条查表，不许按字面读。
+label_drift:
+  - skill: "#12"
+    label: "S0–S4"
+    looks_like: "严重度递增，S0 最严重（多数人凭 S 编号的直觉）"
+    actually: "S0 = 仅格式（最轻）；S4 = 研究问题/证据效度/伦理（最重）"
+    source: "academic-writing-skills/references/state-and-authority.md:146-152"
+    action: "S4→P0 / S3→P1（硬规 P0）/ S2→P1（可核对 P0）/ S1·S0→P2；见 severity.md §3"
+  - skill: "#12"
+    label: "R1–R4"
+    looks_like: "又一个严重度序列"
+    actually: "轮次标签（review round），其 SKILL.md 明写 do not infer R1–R4 from prose quality"
+    source: "paper-review/SKILL.md:26"
+    action: "只写进 round 字段，绝不参与定级"
+  - skill: "#5"
+    label: "5 座位"
+    looks_like: "五个等级"
+    actually: "五个视角，互相平级"
+    action: "不映射；逐条取条目按可核对性判，同源合并"
+  - skill: "#8"
+    label: "CRITICAL / MAJOR / MINOR"
+    looks_like: "可直接对应 P0/P1/P2"
+    actually: "按维度（语言/图表/格式）打的，不是按'作者必须改的程度'"
+    action: "逐条重判；语言类 CRITICAL 多为 P1，MINOR 藏硬规缺项可升 P0"
+
+enum:                     # 7 个审稿环节，封闭枚举；stage 字段只能取这 7 个值
+  - lang
+  - logic
+  - method
+  - format
+  - venue
+  - ref
+  - ethics
+
+routes:
+
+  # ================= 语言与表达 =================
+  - id: R-LANG-01
+    stage: lang
+    detection: 语法、中式英语、AI 腔、em-dash/禁用词、句读
+    primary: PR8.skill
+    fallback: []
+    requires_assets: [PR8.skill, PR8.grammar_rules]
+    modes: [precheck, simulate]
+    outputs_to: findings
+    gives: [规则号, 原句, 改写方向, 行号]
+    params: "按 references/grammar-rules.md 逐条扫；命中即给规则号，无规则号的不出条目"
+    never:
+      - "自己判断'这句读着别扭'而不给规则号（那是模型自由发挥，不是 #8 的能力）"
+      - "把语言问题定成 P0（除非违反目标期刊语言硬规且写明条款）"
+      - "替作者重写整段（只给方向，见 tone-spec §3）"
+    manual_review: false
+    est: "10–20 min/篇"
+
+  - id: R-LANG-02
+    stage: lang
+    detection: 术语一致性（同一概念多处叫法不同）、缩写首次出现未定义
+    primary: PR11.skill
+    fallback: [PR8.skill]
+    requires_assets: [PR11.skill, PR8.skill]
+    modes: [precheck, simulate]
+    outputs_to: findings
+    gives: [术语清单, 各写法出现位置, 建议统一写法]
+    params: "只查术语与缩写，不查语法（语法归 R-LANG-01）"
+    never:
+      - "把术语不统一判成 P0（不影响理解时是 P2）"
+      - "在 #11 未到位时凭记忆补术语表"
+    manual_review: true
+    est: "5–10 min/篇"
+
+  # ================= 结构与逻辑 =================
+  - id: R-LOGIC-01
+    stage: logic
+    detection: 论证链、claim 范围、章节完整性、致命反驳、过度概括
+    primary: PR5.skill
+    fallback: [PR12.skill, PR6.skill]
+    requires_assets: [PR5.skill, PR12.skill, PR6.skill]
+    modes: [precheck, simulate]
+    outputs_to: findings_if_located
+    gives: [座位名, 质疑点, 原文位置, 反驳路径]
+    params: "5 座位各出一份；Devil's Advocate 固定席位必跑；同源合并见 merge_rules"
+    never:
+      - "把 5 座位重复提的同一问题出成 5 条"
+      - "把主编决策信整封当一条 finding"
+      - "自己写'该研究创新性不足'——那是 #5 的输出，本 skill 只搬运"
+      - "precheck 模式调用 #12"
+    merge_with: R-LOGIC-02
+    manual_review: false
+    est: "20–40 min/篇"
+
+  - id: R-LOGIC-02
+    stage: logic
+    detection: 跨轮回归（上一轮 finding 是否闭合）、分学科方法审查、轮次连续性
+    primary: PR12.skill
+    fallback: []
+    requires_assets: [PR12.skill, PR12.round_calibration]
+    modes: [revision, simulate]
+    outputs_to: findings
+    gives: [round, 上轮 finding 对照, resolved/partial/open/regressed/new, 分学科检查项]
+    params: "先读 paper-review/references/round-calibration.md；轮次标签只进 round 字段"
+    never:
+      - "在 precheck 调用（无 baseline，跨轮回归无意义）"
+      - "缺 #12 时自造轮次结构硬跑（直接拒绝进入 revision）"
+      - "把 S 级当轮次号，或把 R 级当严重度"
+      - "用 #12 的分级覆盖 #5 的结论"
+    merge_with: R-LOGIC-01
+    manual_review: false
+    est: "30–60 min/轮"
+
+  # ================= 方法与统计规范 =================
+  - id: R-METHOD-01
+    stage: method
+    detection: 报告规范选择与覆盖率（CONSORT / PRISMA / STROBE 等）、intake 完整性
+    primary: PR6.select_guidelines
+    fallback: [PR5.skill]
+    requires_assets: [PR6.select_guidelines, PR6.reporting_catalog, PR6.validate_intake]
+    modes: [precheck, simulate]
+    outputs_to: findings_if_located
+    gives: [适用规范名, 缺失条目号, 条目说明]
+    params: "--venue 必传；覆盖率不是分数，缺失条目逐条转 finding"
+    never:
+      - "把覆盖率百分比写进报告（评分不参与呈现，见 severity.md §6.2）"
+      - "把'报告不全'直接等同'设计有问题'"
+      - "未确认研究类型就选规范"
+    manual_review: false
+    est: "10–20 min/篇"
+
+  - id: R-METHOD-02
+    stage: method
+    detection: 统计方法适当性、统计量自洽、样本量理由、可复现清单
+    primary: PR6.audit_stats
+    fallback: [PR5.skill]
+    requires_assets: [PR6.audit_stats, PR6.stats_template, PR6.validate_claim_evidence]
+    modes: [precheck, simulate]
+    outputs_to: findings_if_located
+    gives: [检查项, 稿件位置, 复算值或缺失项]
+    params: "从 assets/statistical_reproducibility_template.json 起填；p 值与统计量矛盾须给复算式"
+    never:
+      - "凭心算复算 p 值（要么给公式与输入，要么不出条目）"
+      - "把'统计方法少见'当'方法错误'"
+      - "缺 df/均值/SD/n 时强行复算"
+    manual_review: true
+    est: "20–40 min/篇"
+
+  # ================= 图表与格式 =================
+  - id: R-FORMAT-01
+    stage: format
+    detection: 图件规范（分辨率/字号/色盲/图注完整性）、LaTeX/排版、图注与正文同步
+    primary: PR8.skill
+    fallback: [PR11.skill]
+    requires_assets: [PR8.skill, PR11.check_figure_refs]
+    modes: [precheck, simulate]
+    outputs_to: findings_if_located
+    gives: [图号, 违反项, 阈值, 图注原文]
+    params: "分辨率按目标期刊硬规判：有硬规→P0，无硬规→P2"
+    never:
+      - "把'图不好看'写成 finding"
+      - "用 check_figure_refs 的输出单独判'图号无异常'（它只数引用）"
+      - "#8 未到位时凭知识补图件意见（只能走 gaps.md 人工清单，且只进 P2）"
+    manual_review: true
+    est: "15–30 min/篇"
+
+  # ================= 期刊匹配与投稿合规 =================
+  - id: R-VENUE-01
+    stage: venue
+    detection: 期刊 preflight 硬项（reporting summary / data & code availability / accession / AI 声明 / competing interests / 字数页数）
+    primary: PR11.skill
+    fallback: [PR5.skill]
+    requires_assets: [PR11.skill, PR11.check_figure_refs]
+    modes: [precheck, simulate]
+    outputs_to: findings
+    gives: [检查项, 硬项/建议项, 期刊要求原文, 稿中是否具备]
+    params: "逐项打勾，硬项缺失→P0，建议项缺失→P2"
+    never:
+      - "未指定目标期刊就判'不合规'"
+      - "把期刊偏好当硬规（偏好→P2，硬规→P0，须给条款）"
+      - "用 #11 判内容质量"
+    manual_review: false
+    est: "10–20 min/篇"
+
+  # ================= 引用与文献 =================
+  - id: R-REF-01
+    stage: ref
+    detection: 引用存在性（幽灵文献）、撤稿状态、PubPeer 记录
+    primary: PR4.skill
+    fallback: [PR6.audit_citations]
+    requires_assets: [PR4.skill]
+    requires_network: true
+    modes: [precheck, simulate]
+    outputs_to: findings
+    gives: [DOI 解析结果, PubMed 记录, 撤稿/PubPeer 状态, 引文原文]
+    params: "只调 common/ref_exists.py 判存在性；不存在→P0"
+    never:
+      - "离线环境使用"
+      - "只凭标题搜不到就判不存在"
+      - "借 #4 判'引用是否支持该句'（支持度归 R-REF-02）"
+      - "在 paper-referee 里另写一份 ref_exists 实现"
+    manual_review: true
+    est: "1–2 min/条"
+
+  - id: R-REF-02
+    stage: ref
+    detection: 引用支持度（引用存在但结论对不上）、缺关键文献、文献陈旧
+    primary: PR5.skill
+    fallback: [PR6.skill]
+    requires_assets: [PR5.skill, PR6.skill]
+    modes: [precheck, simulate]
+    outputs_to: findings_if_located
+    gives: [被引文献, 原句, 该文献实际结论, 差异]
+    params: "由 #5 的 domain 座位判；#4 只提供'存在'这一事实"
+    never:
+      - "用 #4 判支持度（02-审稿卷 冲突登记第三条）"
+      - "没读到被引文献原文就判'不支持'（只能写'无法核实'，进 candidates）"
+      - "把'文献老'当 P0"
+    manual_review: true
+    est: "5–15 min/条"
+
+  # ================= 伦理与声明 =================
+  - id: R-ETHICS-01
+    stage: ethics
+    detection: 伦理批号、知情同意、动物福利、作者贡献、利益冲突
+    primary: PR6.skill
+    fallback: [PR11.skill]
+    requires_assets: [PR6.skill, PR11.skill]
+    modes: [precheck, simulate]
+    outputs_to: findings
+    gives: [声明类型, 稿中位置或"未找到", 期刊要求]
+    params: "缺伦理批号/COI → P0；批号存在但格式可疑 → P1 + 转人工核实"
+    never:
+      - "凭批号格式猜真伪（真伪核实不在本 skill 能力内，进 candidates 并写明）"
+      - "在作者可见报告里写'疑似伪造批号'（越界，属打假轨）"
+    manual_review: true
+    est: "5–10 min/篇"
+
+  - id: R-ETHICS-02
+    stage: ethics
+    detection: 数据/代码可用性声明、AI 使用声明、材料与模型可用性
+    primary: PR11.skill
+    fallback: [PR6.skill]
+    requires_assets: [PR11.skill, PR6.skill]
+    modes: [precheck, simulate]
+    outputs_to: findings
+    gives: [声明项, 是否具备, 期刊硬规/建议]
+    params: "强制要求缺失→P0；建议项缺失→P2"
+    never:
+      - "把'声明里给了链接但打不开'判成 P0（先记为待核，进 candidates）"
+    manual_review: true
+    est: "5–10 min/篇"
+
+# ============================================================
+# 合并规则：同一问题被多个 skill 提出时怎么处理
+# ============================================================
+merge_rules:
+
+  default:
+    rule: "同一问题只出一条 finding；source_skill 取主导那个；其余写进 details.also_raised_by[]"
+    owner_priority: ["#5", "#12", "#6", "#8", "#11", "#4"]
+    never:
+      - "同一问题出两条（lint 判重：同 stage + 同 evidence_ref + 标题相似度 > 0.8）"
+
+  logic.*:                            # 本节对应任务五 §二「与 #5 的分工」
+    owner: "#5"
+    secondary: "#12"
+    rule: |
+      #5 与 #12 都提同一问题时：
+        1. 合并为一条 finding；
+        2. source_skill = "#5"；
+        3. details.also_raised_by = ["#12"]；
+        4. severity 按可核对性重判，**不取两者较严**——避免 #12 的 S4 机械抬档；
+        5. 若两者结论相反（#5 认为成立、#12 认为不成立），以 #5 的编辑决策信为准，
+           在 details 里写 conflict_resolved_by: "#5"，并保留 #12 原文进 details.raw_output。
+    never:
+      - "两方各出一条"
+      - "用 #12 的 S 级覆盖 #5 的结论"
+
+  method.*:                           # #6 与 #5 methodology 座位重叠
+    owner: "#6"
+    secondary: "#5"
+    rule: "流程与校验器归 #6；机制解释与领域适当性归 #5。同一句既有流程缺失又有方法质疑时，拆成两条，不算重复。"
+
+  ref.*:
+    owner: "#4"                       # 仅对 existence
+    scope: "existence 归 #4；support 归 #5，两者不合并、不互相覆盖"
+    rule: "同一条引文既有'不存在'又有'不支持'时，只保留'不存在'（P0 覆盖 P1），支持度写进 details.support_note"
+
+  format.*:
+    owner: "#8"
+    secondary: "#11"
+    rule: "图件规范归 #8；图注与正文同步归 #11。同一图号两边都提时，合并成一条，source_skill=#8。"
+
+# ============================================================
+# 流水线：三种模式下的调用顺序
+#   precheck = 投稿前体检，半天，七环节全扫，**不走 #12**
+#   simulate = 模拟审稿，1 天，#5 五座位（主）+ #12 分学科（辅）+ #6 骨架
+#   revision = 返修逐条核对，1–2 天，**方向相反**：对齐上一轮 findings
+# ============================================================
+pipelines:
+
+  precheck:
+    precondition: "有稿（PDF 或 docx 或 tex）；有目标期刊（无则 venue 环节标 UNAVAILABLE）"
+    order_principle: "先硬错（可核对、二元）后判断（需领域权衡）"
+    steps:
+      - {order: 0, do: "取料", cmd: "python scripts/extract.py <paper> --out <run_dir>/extracted"}
+      - {order: 1, do: "环境自检", cmd: "python scripts/check_env.py --out <run_dir>/env.json",
+         note: "退出码 2 = 阻塞，停"}
+      - {order: 2, do: "期刊合规硬核对", route: [R-VENUE-01]}
+      - {order: 3, do: "伦理与声明", route: [R-ETHICS-01, R-ETHICS-02]}
+      - {order: 4, do: "引用存在性", route: [R-REF-01], note: "需联网；离线则 UNAVAILABLE + 横幅"}
+      - {order: 5, do: "图表与格式", route: [R-FORMAT-01]}
+      - {order: 6, do: "语言与术语", route: [R-LANG-01, R-LANG-02]}
+      - {order: 7, do: "方法与统计", route: [R-METHOD-01, R-METHOD-02]}
+      - {order: 8, do: "结构与逻辑", route: [R-LOGIC-01], note: "不含 #12"}
+      - {order: 9, do: "归一化 + 合并", note: "severity.md §3 逐条重判；merge_rules 去重"}
+      - {order: 10, do: "lint + 渲染", cmd: "python scripts/render_report.py --findings <run_dir>/findings.json --out-dir <run_dir> --out report.html --common-css ../paperskills-common/assets/style.css --skill-css assets/style.css", note: "lint 在本步内执行（redlines.md B 部分 16 条，10/12 需成品 HTML）；不通过则不写文件，退出码 2"}
+    stop_if:
+      - "#8 未到位 → lang/format 标 UNAVAILABLE，顶部红横幅，**不出任何语言/图表意见**"
+      - "#11 未到位 → venue 标 UNAVAILABLE，红横幅；ethics 的声明部分降级为 #6"
+      - "引用需联网但离线 → ref 标 UNAVAILABLE，红横幅"
+      - "check_env 退出码 2 → 停，不渲染"
+
+  simulate:
+    precondition: "同 precheck；另需确认是否双盲（决定匿名化）"
+    steps:
+      - {order: 0, do: "取料", cmd: "python scripts/extract.py <paper> --out <run_dir>/extracted"}
+      - {order: 1, do: "#6 intake 门禁", cmd: "python {PR6.validate_intake} <intake.json>",
+         note: "READY_FOR_LOCAL_REVIEW 才继续"}
+      - {order: 2, do: "#6 评审骨架", cmd: "python {PR6.scaffold} <intake.json> -o <run_dir>/private-review.md"}
+      - {order: 3, do: "#5 五座位（主）", route: [R-LOGIC-01], note: "Phase 0 配置卡 → 5 座位 → 编辑决策信"}
+      - {order: 4, do: "#12 分学科方法审查（辅）", route: [R-LOGIC-02], note: "只取分学科检查项；轮次结构留给 revision"}
+      - {order: 5, do: "#6 claim–evidence 矩阵 + 统计审计", route: [R-METHOD-01, R-METHOD-02]}
+      - {order: 6, do: "其余环节补齐", route: [R-LANG-01, R-LANG-02, R-FORMAT-01, R-VENUE-01, R-REF-01, R-REF-02, R-ETHICS-01, R-ETHICS-02]}
+      - {order: 7, do: "合并 + 归档", note: "merge_rules；#5 优先；产出 review-round-1.json"}
+      - {order: 8, do: "#6 lint", cmd: "python {PR6.lint} <run_dir>/private-review.md", note: "只作降级依据"}
+      - {order: 9, do: "渲染", note: "含「决策摘要」节，不计入 P 计数"}
+    stop_if:
+      - "#5 未到位 → simulate 不可降级：simulate 的核心就是五座位，缺了只剩 #6/#8"
+      - "双盲稿 → 报告与 review-round-N.json 不得含身份旁注（P0 流程错）"
+      - "出现接收/拒稿/大修小修字样 → lint FAIL，不渲染"
+
+  revision:
+    precondition: "三样齐备：上一轮 review-round-N.json + response letter 原文 + 修订稿 PDF"
+    direction: align_to_baseline        # 方向相反：不重新体检
+    steps:
+      - {order: 0, do: "读 baseline", cmd: "cat <prev_run>/review-round-N.json",
+         note: "缺 → **拒绝进入**，退回 precheck"}
+      - {order: 1, do: "读 response letter 与修订稿", note: "两样缺任一 → 拒绝进入"}
+      - {order: 2, do: "#12 轮次骨架", route: [R-LOGIC-02], note: "#12 未到位 → 拒绝进入，不自造结构"}
+      - {order: 3, do: "逐条核对", note: "每条 baseline finding 在修订稿里找定位（页/行/图号）"}
+      - {order: 4, do: "判 status", note: "无定位 → 未解决（哪怕作者写'已按要求修改'）"}
+      - {order: 5, do: "处理合理反驳", note: "接受则转 Limitation 要求；不接受则仍记未解决并写明理由"}
+      - {order: 6, do: "本轮新问题", note: "只进 P2 且 round+1，不阻塞本轮结案"}
+      - {order: 7, do: "出核对表", cmd: "templates/revision-table.md", note: "+ 修改说明 + 未闭合清单"}
+    stop_if:
+      - "无 baseline → 拒绝进入"
+      - "#12 未到位 → 拒绝进入"
+      - "response letter 缺失 → 拒绝进入（只吃审稿意见原文会退化成 #5）"

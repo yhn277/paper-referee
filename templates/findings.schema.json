@@ -1,0 +1,744 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paper-referee.local/findings.schema.json",
+  "title": "paper-referee findings",
+  "description": "审稿总则的唯一数据模型。双视图 = 同一数组的 group-by + order-by，绝不存两份。source_skill 是闸门字段：缺失或越界即拒绝渲染。",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "run",
+    "findings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "run": {
+      "$ref": "#/$defs/run"
+    },
+    "counts": {
+      "$ref": "#/$defs/counts"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "description": "未达意见标准的条目：无法定位 / 判断不收敛 / UNAVAILABLE 转人工。不计入 counts。",
+      "items": {
+        "$ref": "#/$defs/candidate"
+      }
+    },
+    "decision_summary": {
+      "description": "仅 simulate 模式。来自 #5 的编辑决策信，原样呈现，不参与 P 计数。",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/decisionSummary"
+        }
+      ]
+    },
+    "revision": {
+      "description": "仅 revision 模式。",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/revision"
+        }
+      ]
+    },
+    "lint": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "description": "稿件概要：客观复述，不含任何意见（红线 14）。无内容写「无」。",
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "methods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "results": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "header": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "interpretation": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3
+        },
+        "priority": {
+          "type": "string",
+          "description": "第 6 节：本轮修改优先级（不是「下一步测什么」）"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "stage": {
+      "type": "string",
+      "enum": [
+        "lang",
+        "logic",
+        "method",
+        "format",
+        "venue",
+        "ref",
+        "ethics"
+      ],
+      "description": "封闭 7 环节枚举，与 routing.yaml 的 enum 一致。"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "P0",
+        "P1",
+        "P2"
+      ],
+      "description": "封闭三档。判定轴是可核对性，见 references/severity.md。"
+    },
+    "sourceSkill": {
+      "type": "string",
+      "enum": [
+        "#4",
+        "#5",
+        "#6",
+        "#8",
+        "#11",
+        "#12"
+      ],
+      "description": "必填且封闭。不许写 self / 综合判断 / AI / 空值。同一问题取主导 skill，其余进 details.also_raised_by。"
+    },
+    "evidenceRef": {
+      "type": "object",
+      "description": "页 / 节 / 图 / 行号至少一项。缺了不许进 findings。",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "page": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "页码，或页码范围如 6-7"
+        },
+        "section": {
+          "type": "string",
+          "description": "章节，如 Results 3.2"
+        },
+        "figure": {
+          "type": "string",
+          "description": "图号 / 表号，如 Fig 3B / Table 2"
+        },
+        "line": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "行号（tex/md 稿）"
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": [
+        "run_id",
+        "mode",
+        "paper"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "pattern": "^[0-9]{8}-[0-9]{4}_[a-z0-9-]+$"
+        },
+        "mode": {
+          "enum": [
+            "precheck",
+            "simulate",
+            "revision"
+          ]
+        },
+        "generated_at": {
+          "type": "string"
+        },
+        "paper": {
+          "type": "object",
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "venue": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "目标期刊；null 时 venue 环节必为 UNAVAILABLE"
+            },
+            "type": {
+              "type": "string",
+              "description": "稿件类型：research / review / protocol / letter"
+            },
+            "round": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "double_blind": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "skills_used": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "实际调用的 skill 与版本，如 '#5 academic-paper-reviewer@1.11.1'"
+        },
+        "env": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "check_env.py 的 JSON 摘要"
+        },
+        "unavailable": {
+          "type": "array",
+          "description": "未检查的环节。有内容时报告顶部必须挂红横幅。",
+          "items": {
+            "type": "object",
+            "required": [
+              "stage",
+              "reason"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "stage": {
+                "$ref": "#/$defs/stage"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "impact": {
+                "type": "string"
+              },
+              "manual_checklist": {
+                "type": "string",
+                "description": "gaps.md 的锚点"
+              }
+            }
+          }
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "id",
+        "severity",
+        "stage",
+        "evidence_form",
+        "title",
+        "evidence_ref",
+        "source_skill",
+        "why",
+        "action",
+        "details"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^F-[0-9]{3}$"
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "stage": {
+          "$ref": "#/$defs/stage"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "evidence_ref": {
+          "$ref": "#/$defs/evidenceRef"
+        },
+        "quote": {
+          "type": "object",
+          "description": "原文片段。只摘录，不改写；mark 为需要下划线的子串。",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "mark": {
+              "type": "string",
+              "description": "必须能在 text 中逐字找到"
+            }
+          }
+        },
+        "source_skill": {
+          "$ref": "#/$defs/sourceSkill"
+        },
+        "skill_seat": {
+          "type": "string",
+          "description": "仅 #5 需要：Journal-Fit / Methodology / Domain / Perspective / Devil's Advocate"
+        },
+        "why": {
+          "type": "string",
+          "description": "判定依据 + 命中的规则号 / 阈值 / 期刊条款"
+        },
+        "action": {
+          "type": "string",
+          "description": "给方向不给成品；以「请」开头，含位置 + 动作"
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "defer": {
+          "enum": [
+            "forensics",
+            null
+          ],
+          "description": "与 01-打假卷 冲突时标 forensics：降为待定，不自行改判。"
+        },
+        "details": {
+          "type": "object",
+          "required": [
+            "mapping_note"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "upstream_label": {
+              "type": "string",
+              "description": "如 '#8 CRITICAL' / '#12 S4'"
+            },
+            "mapping_rule": {
+              "type": "string"
+            },
+            "mapping_note": {
+              "type": "string",
+              "description": "定级理由的留痕，必填"
+            },
+            "also_raised_by": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/sourceSkill"
+              },
+              "description": "同源意见的其它来源，不重复出条目"
+            },
+            "raw_output": {
+              "type": "string",
+              "description": "上游原始输出（进【依据】折叠）"
+            },
+            "check_items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "params": {
+              "type": "string"
+            },
+            "defer_to": {
+              "type": "string"
+            },
+            "support_note": {
+              "type": "string"
+            }
+          }
+        },
+        "revision_status": {
+          "enum": [
+            "已解决",
+            "部分解决",
+            "未解决",
+            "合理反驳"
+          ],
+          "description": "仅 revision 模式。"
+        },
+        "revision_reason": {
+          "type": "string",
+          "description": "status=未解决 时必填"
+        },
+        "evidence_form": {
+          "type": "string",
+          "enum": [
+            "text",
+            "figure",
+            "table"
+          ],
+          "description": "证据形态，驱动第三视图与材料渲染。是条目的属性，不是分节维度。"
+        },
+        "location_text": {
+          "type": "string",
+          "description": "给人读的位置串，如 'p.6 · Results 3.2 第 4 段'；缺省由 evidence_ref 拼"
+        },
+        "skill_did": {
+          "type": "string",
+          "description": "一句话：这个 skill 用了什么能力、分析了什么、得出了什么"
+        },
+        "material": {
+          "type": "object",
+          "description": "原始材料，按 evidence_form 三选一，与 quote 二选一即可",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "text",
+                "figure",
+                "table"
+              ]
+            },
+            "quote": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "mark": {
+                  "type": "string"
+                }
+              }
+            },
+            "caption": {
+              "type": "string"
+            },
+            "image": {
+              "type": "string",
+              "description": "相对 findings.json 的图片路径；渲染时 base64 内嵌"
+            },
+            "alt": {
+              "type": "string"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "annotations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "rect",
+                      "arrow",
+                      "point"
+                    ],
+                    "description": "框选 / 箭头 / 圈点"
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "标注文字，显示在标注旁边"
+                  },
+                  "x": {
+                    "type": "number",
+                    "description": "rect 左上角 x / point 圆心 x（原图像素坐标）"
+                  },
+                  "y": {
+                    "type": "number",
+                    "description": "rect 左上角 y / point 圆心 y"
+                  },
+                  "w": {
+                    "type": "number",
+                    "description": "rect 宽"
+                  },
+                  "h": {
+                    "type": "number",
+                    "description": "rect 高"
+                  },
+                  "r": {
+                    "type": "number",
+                    "description": "point 半径，默认 9"
+                  },
+                  "x1": {
+                    "type": "number"
+                  },
+                  "y1": {
+                    "type": "number"
+                  },
+                  "x2": {
+                    "type": "number"
+                  },
+                  "y2": {
+                    "type": "number"
+                  }
+                },
+                "description": "坐标一律用原图像素坐标；SVG 层与 <img> 同 viewBox，缩放后位置不变"
+              }
+            },
+            "header": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "highlight": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "description": "需要高亮的 [行,列] 下标，从 0 开始"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "revision_status": {
+                "const": "未解决"
+              }
+            },
+            "required": [
+              "revision_status"
+            ]
+          },
+          "then": {
+            "required": [
+              "revision_reason"
+            ]
+          }
+        }
+      ]
+    },
+    "candidate": {
+      "type": "object",
+      "required": [
+        "id",
+        "stage",
+        "title",
+        "reason_not_finding"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^C-[0-9]{3}$"
+        },
+        "stage": {
+          "$ref": "#/$defs/stage"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "source_skill": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sourceSkill"
+            }
+          ],
+          "description": "UNAVAILABLE 转人工时可为 null。"
+        },
+        "reason_not_finding": {
+          "enum": [
+            "无法定位",
+            "判断不收敛",
+            "UNAVAILABLE 转人工",
+            "证据不足",
+            "重复条目已合并"
+          ],
+          "description": "候选不是意见，必须写明为什么没进 findings。"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "decisionSummary": {
+      "type": "object",
+      "required": [
+        "text",
+        "disclaimer"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "#5 编辑决策信要点，原样呈现，不许润色"
+        },
+        "roadmap": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "disclaimer": {
+          "const": "本节来自 #5，不构成录用/拒稿建议，不计入 P 计数。"
+        }
+      }
+    },
+    "revision": {
+      "type": "object",
+      "required": [
+        "baseline_round",
+        "rows"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "baseline_round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "baseline_file": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "finding_id",
+              "author_claim",
+              "status"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "finding_id": {
+                "type": "string",
+                "pattern": "^F-[0-9]{3}$"
+              },
+              "author_claim": {
+                "type": "string"
+              },
+              "location_in_revision": {
+                "type": "string",
+                "description": "页/行/图号；空则判未解决"
+              },
+              "status": {
+                "enum": [
+                  "已解决",
+                  "部分解决",
+                  "未解决",
+                  "合理反驳"
+                ]
+              },
+              "remaining_action": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "open_items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "new_this_round": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "本轮新问题：只能 P2 且 round = baseline+1"
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "P0",
+        "P1",
+        "P2"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "P0": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "P1": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "P2": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

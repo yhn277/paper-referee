@@ -1,0 +1,435 @@
+{
+  "schema_version": "1.0",
+  "run": {
+    "run_id": "20261208-1800_oscerk1-sample",
+    "mode": "revision",
+    "generated_at": "2026-12-08 18:00",
+    "paper": {
+      "title": "OsCERK1 介导的几丁质信号通过 MAPK 级联调控水稻免疫反应",
+      "venue": "Plant Physiology",
+      "type": "research",
+      "round": 2,
+      "double_blind": true
+    },
+    "skills_used": [
+      "#4 fact-checker",
+      "#5 academic-paper-reviewer@1.11.1",
+      "#6 peer-review@2.4",
+      "#8 pre-submission-reviewer",
+      "#12 paper-review"
+    ],
+    "env": {
+      "status": "READY",
+      "counts": {
+        "ok": 53,
+        "total": 53
+      }
+    },
+    "checked_scope": {
+      "lang": "#8 已扫 128 处规则，命中 1",
+      "logic": "#5 五座位 + #12 分学科模块",
+      "method": "#6 两个校验器 + claim–evidence 矩阵",
+      "format": "#8 图件清单 12 项",
+      "venue": "#11 未就位",
+      "ref": "#4 抽查 18 条引用",
+      "ethics": "#6 approvals / COI / 数据可用性"
+    },
+    "unavailable": []
+  },
+  "counts": {
+    "P0": 2,
+    "P1": 2,
+    "P2": 2
+  },
+  "summary": {
+    "question": "检验 OsCERK1 是否通过 MAPK 级联介导几丁质诱导的免疫反应。自变量为 OsCERK1 敲低，因变量为 ROS 爆发与防御基因表达，预期方向为正相关。",
+    "methods": [
+      "材料：水稻悬浮细胞与 4 周龄幼苗",
+      "样本量：n=48（每组 12，共 4 组）",
+      "处理：几丁质 100 μg/mL，0 / 15 / 30 / 60 min",
+      "统计：双因素方差分析 + Tukey 多重比较校正"
+    ],
+    "results": {
+      "header": [
+        "指标",
+        "数值",
+        "对比基线",
+        "统计量或置信区间"
+      ],
+      "rows": [
+        [
+          "ROS 爆发峰值",
+          "1.42 倍",
+          "野生型 1.00",
+          "F(1,44)=5.31，p=0.026"
+        ],
+        [
+          "OsPR10a 表达",
+          "2.8 倍",
+          "野生型 1.0",
+          "t(22)=2.21，p=0.037"
+        ],
+        [
+          "MAPK 磷酸化",
+          "未量化",
+          "—",
+          "—"
+        ]
+      ]
+    },
+    "interpretation": [
+      "ROS 与 OsPR10a 的变化方向与 OsCERK1 敲低一致。",
+      "MAPK 磷酸化可能由 OsCERK1 依赖途径导致，证据是敲低后条带减弱（图 3C）。"
+    ],
+    "limitations": [
+      "若 n=48 实为技术重复而非生物学重复，分层结论不成立。",
+      "若几丁质批次效价不同，跨批次的倍数比较不成立。",
+      "若未做互补实验，因果方向不能确定。"
+    ],
+    "priority": "P0 2 条（F-001 引用、F-002 图件），P1 2 条（F-003、F-004），P2 1 条（F-005）。先改 F-001 与 F-002，再处理 F-003 / F-004 的效应量问题。"
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "severity": "P0",
+      "stage": "ref",
+      "evidence_form": "table",
+      "title": "参考文献第 3 条 DOI 解析失败，检索无记录",
+      "location_text": "p.12 · References 第 3 条",
+      "evidence_ref": {
+        "page": 12,
+        "section": "References",
+        "figure": "Table R1"
+      },
+      "material": {
+        "kind": "table",
+        "caption": "参考文献表（节选），第 3 条被 §5.1 唯一引用",
+        "header": [
+          "#",
+          "引文（节选）",
+          "DOI 解析",
+          "PubMed 检索"
+        ],
+        "rows": [
+          [
+            "1",
+            "Smith et al. 2019, Plant Cell 31:1102",
+            "200 OK",
+            "1 条记录"
+          ],
+          [
+            "2",
+            "Wang et al. 2021, New Phytol 230:445",
+            "200 OK",
+            "1 条记录"
+          ],
+          [
+            "3",
+            "Chen et al. 2018, Plant Cell, doi:10.1105/tpc.18.00421",
+            "404 Not Found",
+            "0 条记录"
+          ]
+        ],
+        "highlight": [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "note": "解析时间 2026-12-08 17:52，Crossref 标题匹配亦为 0。"
+      },
+      "source_skill": "#4",
+      "skill_did": "用 DOI 解析 + PubMed esearch + Crossref 标题匹配核对该条引文，三项结果一致。",
+      "why": "DOI 返回 404，PubMed 以作者+年份+关键词检索无任何记录，Crossref 标题匹配为 0；而 §5.1 的因果结论只引了这一篇。",
+      "action": "请核对第 3 条文献的作者、年份与 DOI；若为笔误请更正，若确实不存在请删除该引文，并检查 §5.1 结论是否还有其他文献支撑。",
+      "details": {
+        "mapping_note": "可核对（DOI/PubMed 二元结果）+ 影响结论成立 → P0",
+        "mapping_rule": "引用不存在 → P0（severity.md §3 第 5 行）",
+        "upstream_label": "无（#4 逐条判定）",
+        "params": "DOI 解析 + PubMed esearch(retmode=json) + Crossref query.bibliographic",
+        "raw_output": "GET https://doi.org/10.1105/tpc.18.00421 -> HTTP 404\nPubMed: query 'Chen 2018 chitin receptor rice MAPK' -> 0 records\nCrossref title match -> 0 results\n",
+        "measured": true,
+        "also_raised_by": []
+      }
+    },
+    {
+      "id": "F-002",
+      "severity": "P0",
+      "stage": "format",
+      "evidence_form": "figure",
+      "title": "图 3B 为 180 dpi 位图，低于期刊 300 dpi 硬规",
+      "location_text": "p.8 · Fig 3B（PDF 第 8 页图元）",
+      "evidence_ref": {
+        "page": 8,
+        "figure": "Fig 3B"
+      },
+      "material": {
+        "kind": "figure",
+        "image": "fig3b.svg",
+        "width": 640,
+        "height": 260,
+        "alt": "图 3B ROS 爆发柱状图",
+        "caption": "图 3B 原图（从投稿 PDF 抽取，像素 640×260；蓝框为标注层，不修改原图）",
+        "annotations": [
+          {
+            "type": "rect",
+            "x": 300,
+            "y": 40,
+            "w": 250,
+            "h": 150,
+            "label": "边缘像素化"
+          }
+        ]
+      },
+      "source_skill": "#8",
+      "skill_did": "按图件清单第 1 项（位图分辨率）与第 6 项（矢量/位图）检查，并从 PDF 抽取该图元的实际像素尺寸。",
+      "why": "该图元为 640×260 像素，按 8.5 cm 排版宽度折算约 180 dpi；目标期刊 Author Guidelines §4.2 要求位图不低于 300 dpi，缺口约 40%。",
+      "action": "请用原始数据重新导出图 3B（≥300 dpi，或直接以矢量 PDF/EPS 提交），并同步更新图注中的比例尺说明。",
+      "details": {
+        "mapping_note": "违反期刊硬性合规（非审美）→ 由默认 P1 升为 P0",
+        "mapping_rule": "违期刊硬规 → 升 P0（severity.md §3 第 1 行 陷阱②）",
+        "upstream_label": "#8 MAJOR",
+        "params": "pdfimages -list + 排版宽度折算 8.5 cm；阈值 300 dpi",
+        "raw_output": "page 8  image 3  640x260  png  180.0 dpi (8.5 cm width)\nthreshold: 300 dpi -> FAIL\n",
+        "measured": true,
+        "also_raised_by": []
+      }
+    },
+    {
+      "id": "F-003",
+      "severity": "P1",
+      "stage": "logic",
+      "evidence_form": "text",
+      "title": "结论称显著提高，却未报告效应量与置信区间",
+      "location_text": "p.6 · Results 3.2 第 4 段",
+      "evidence_ref": {
+        "page": 6,
+        "section": "Results 3.2"
+      },
+      "material": {
+        "kind": "text",
+        "quote": {
+          "text": "敲低 OsCERK1 后 ROS 爆发显著提高（p=0.026），表明 OsCERK1 负调控该通路。",
+          "mark": "显著提高"
+        },
+        "caption": "原文照录，下划线处为问题点。"
+      },
+      "source_skill": "#5",
+      "skill_seat": "Devil's Advocate",
+      "skill_did": "Devil's Advocate 座位把结论句与结果段逐句对齐，指出效应性表述缺少量化支撑；Domain 座位补充该通路已有相反报道。",
+      "why": "p 值只回答差异是否可能由抽样波动导致，不回答差异多大；该句用效应性表述下结论，但全文未给效应量与 95% CI，读者无法判断幅度是否有生物学意义。",
+      "action": "请补充效应量（Cohen's d 或倍数变化的 95% CI）；若只有 p 值，请把“显著提高”改为“提高”，并在讨论中说明幅度限制。",
+      "details": {
+        "mapping_note": "可核对（稿内可查是否给效应量）+ 影响可信度、不动结论 → P1",
+        "mapping_rule": "按可核对性逐条判，不映射座位",
+        "upstream_label": "无（#5 座位意见，座位不是等级）",
+        "params": "座位：Devil's Advocate + Domain；检查项：effect_size_reported / ci_reported",
+        "raw_output": "DA-03: claim strength '显著提高' with p-only support\neffect_size_reported = false\nci_reported = false\n",
+        "measured": false,
+        "also_raised_by": [
+          "#12"
+        ],
+        "defer_to": ""
+      }
+    },
+    {
+      "id": "F-004",
+      "severity": "P1",
+      "stage": "method",
+      "evidence_form": "table",
+      "title": "表 2 效应量列全空，与结论强度不匹配",
+      "location_text": "p.9 · Table 2",
+      "evidence_ref": {
+        "page": 9,
+        "figure": "Table 2"
+      },
+      "material": {
+        "kind": "table",
+        "caption": "表 2 主要终点（节选）",
+        "header": [
+          "终点",
+          "倍数变化",
+          "95% CI",
+          "p",
+          "效应量"
+        ],
+        "rows": [
+          [
+            "ROS 峰值",
+            "1.42",
+            "—",
+            "0.026",
+            "—"
+          ],
+          [
+            "OsPR10a",
+            "2.80",
+            "—",
+            "0.037",
+            "—"
+          ],
+          [
+            "MAPK 磷酸化",
+            "未量化",
+            "—",
+            "—",
+            "—"
+          ]
+        ],
+        "highlight": [
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "note": "claim–evidence 矩阵登记 3 条主终点，其中 2 条效应量字段为空。"
+      },
+      "source_skill": "#6",
+      "skill_did": "跑 claim–evidence 矩阵校验与统计可复现清单，检查每条主终点是否登记效应量与不确定性。",
+      "why": "矩阵校验输出 3 条主终点、2 条缺少效应量与 95% CI；同时表 2 只给 p 值，方法段也未说明用什么指标衡量幅度。",
+      "action": "请在表 2 补“效应量”与“95% CI”两列并填全；若无法计算，请在方法段说明原因，并把摘要与结论中的效应性表述改为中性描述。",
+      "details": {
+        "mapping_note": "需判断但判断收敛（多数审稿人会同意）+ 影响可信度 → P1",
+        "mapping_rule": "checklist 按可核对性逐项映射",
+        "upstream_label": "无（#6 checklist，无等级）",
+        "params": "validate_claim_evidence.py + audit_statistics_reproducibility.py",
+        "raw_output": "claim_evidence: 3 claims, 2 missing effect_size, 2 missing ci\nstats_audit: sample_size_rationale=MISSING; effect_estimates=PARTIAL\n",
+        "measured": true,
+        "also_raised_by": []
+      }
+    },
+    {
+      "id": "F-005",
+      "severity": "P2",
+      "stage": "lang",
+      "evidence_form": "text",
+      "title": "存在中式英语与强化词堆叠，不影响结论",
+      "location_text": "p.11 · Discussion 第 2 段",
+      "evidence_ref": {
+        "page": 11,
+        "section": "Discussion"
+      },
+      "material": {
+        "kind": "text",
+        "quote": {
+          "text": "The experiment result is very perfect, which can prove our hypothesis strongly.",
+          "mark": "very perfect"
+        },
+        "caption": "原文照录（含原有语法问题，未改写）。"
+      },
+      "source_skill": "#8",
+      "skill_did": "按语法规则库扫描，命中 G-14（very + 绝对形容词）与 G-03（which 指代不明），并检查是否影响结论表述。",
+      "why": "命中 #8 规则 G-14 与 G-03：perfect 本身为绝对形容词，不可加 very；which 的先行词可能是 result 也可能是 hypothesis。两者都不影响结论成立，属可读性问题。",
+      "action": "请改为 “The results support the hypothesis.”；并在全文检索 very / perfect / strongly 一类强化词，按规则 G-14 逐处处理。",
+      "details": {
+        "mapping_note": "语言类 CRITICAL 按内容重判：不动结论、未违硬规 → P2（未升 P0）",
+        "mapping_rule": "按内容逐条重判，不按标签（severity.md §3 第 1 行）",
+        "upstream_label": "#8 CRITICAL",
+        "params": "grammar-rules.md G-14 / G-03；规则号必须回填",
+        "raw_output": "p11 L3: G-14 'very perfect' (absolute adjective)\np11 L3: G-03 'which' ambiguous antecedent\nseverity_honesty: no conclusion impact -> P2\n",
+        "measured": false,
+        "also_raised_by": []
+      }
+    },
+    {
+      "id": "F-008",
+      "severity": "P2",
+      "stage": "lang",
+      "evidence_form": "text",
+      "round": 2,
+      "title": "新增讨论段出现一处主谓不一致",
+      "location_text": "p.11 · Discussion 新增第 3 段",
+      "evidence_ref": {
+        "page": 11,
+        "section": "Discussion"
+      },
+      "material": {
+        "kind": "text",
+        "quote": {
+          "text": "The results of the complementation test indicates a partial rescue.",
+          "mark": "indicates"
+        },
+        "caption": "本轮新增文字。"
+      },
+      "source_skill": "#8",
+      "skill_did": "按语法规则库扫描本轮新增段落，命中 SVA 规则 G-02。",
+      "why": "主语 results 为复数，谓语应为 indicate；不影响结论，属本轮新增文字的表达问题。",
+      "action": "请改为 “The results … indicate …”。",
+      "details": {
+        "mapping_note": "本轮新增问题，按规则只能 P2 且标 round=2",
+        "mapping_rule": "revision 新问题 → 最高 P2",
+        "upstream_label": "#8 MINOR",
+        "params": "grammar-rules.md G-02",
+        "raw_output": "p11 L2: G-02 subject-verb agreement\n",
+        "measured": false
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "id": "C-001",
+      "stage": "format",
+      "title": "图 3C 误差棒未说明是 SD 还是 SEM",
+      "source_skill": "#8",
+      "reason_not_finding": "判断不收敛",
+      "note": "部分期刊允许在图注集中说明；需先确认目标期刊图注规范，暂不计入意见。"
+    }
+  ],
+  "revision": {
+    "baseline_round": 1,
+    "baseline_file": "review-round-1.json",
+    "rows": [
+      {
+        "finding_id": "F-001",
+        "author_claim": "已核对并更正第 3 条文献 DOI",
+        "location_in_revision": "p.12 References 第 3 条，DOI 已改为 10.1105/tpc.18.00422",
+        "status": "已解决",
+        "remaining_action": "—"
+      },
+      {
+        "finding_id": "F-002",
+        "author_claim": "已重新导出 600 dpi 图 3B",
+        "location_in_revision": "p.8 Fig 3B，pdfimages 显示 1200x480",
+        "status": "已解决",
+        "remaining_action": "—"
+      },
+      {
+        "finding_id": "F-003",
+        "author_claim": "已按要求补充效应量与 95% CI",
+        "location_in_revision": "未找到对应文字",
+        "status": "未解决",
+        "remaining_action": "请在 §3.2 补效应量（d 或 η²）与 95% CI",
+        "note": "作者声称与稿中不符：p.6 §3.2 未变"
+      },
+      {
+        "finding_id": "F-005",
+        "author_claim": "该句系引文原句，保留原样",
+        "location_in_revision": "p.11 §4.2 已加引号与出处",
+        "status": "合理反驳",
+        "remaining_action": "接受；请在 Limitation 注明该表述来源"
+      },
+      {
+        "finding_id": "F-004",
+        "author_claim": "已在表 2 补效应量列",
+        "location_in_revision": "p.9 Table 2 新增 1 列，仅填 1/3 行",
+        "status": "部分解决",
+        "remaining_action": "请补齐其余两行的效应量"
+      }
+    ],
+    "open_items": [
+      "F-003 效应量与 95% CI 未补（P1）",
+      "F-004 表 2 仍缺两行效应量（P1）"
+    ],
+    "new_this_round": [
+      "F-008 新增段落主谓不一致（P2，第 2 轮）"
+    ]
+  }
+}

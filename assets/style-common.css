@@ -1,0 +1,118 @@
+/* paperskills-common · report base style
+   单文件报告的内联 CSS 源文件。render_report.py 会把本文件整段塞进 <style>，
+   再追加各 skill 的 assets/style.css（视图层）。
+   约束：不引外部字体/图标；所有装饰用 CSS 完成；打印时折叠自动展开。 */
+
+:root {
+  --ink: #1b1a17;
+  --muted: #6b675f;
+  --line: #e3ddd1;
+  --paper: #ffffff;
+  --band: #FBF3E4;          /* 米黄折叠条 */
+  --band-edge: #E6D3AE;
+  --band-bar: #C9A961;
+  --accent: #7a5c22;
+  --alert: #a3231b;
+  --alert-bg: #fdeceb;
+  --mark: #ffe1dd;
+  --ok: #1f6b3a;
+  --warn: #8a5a00;
+  --blue: #1f5fbf;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  padding: 40px 24px 80px;
+  background: #f6f4ef;
+  color: var(--ink);
+  font: 15px/1.75 "Source Han Serif SC", "Noto Serif SC", "Songti SC", SimSun, serif;
+}
+
+.page { max-width: 920px; margin: 0 auto; background: var(--paper); padding: 48px 56px 64px;
+        border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+
+/* ---------- 页头 ---------- */
+.kicker { font: 12px/1.6 system-ui, sans-serif; letter-spacing: .12em; color: var(--accent);
+          text-transform: uppercase; margin-bottom: 10px; }
+h1 { font-size: 26px; line-height: 1.4; margin: 0 0 18px; font-weight: 700; }
+h2 { font-size: 19px; line-height: 1.5; margin: 40px 0 14px; padding-bottom: 6px;
+     border-bottom: 1px solid var(--line); }
+h3 { font-size: 15px; margin: 20px 0 8px; }
+
+table.meta { width: 100%; border-collapse: collapse; font: 13px/1.7 system-ui, sans-serif; }
+table.meta th { text-align: left; width: 120px; color: var(--muted); font-weight: 500;
+                padding: 4px 12px 4px 0; vertical-align: top; }
+table.meta td { padding: 4px 0; word-break: break-all; }
+
+/* ---------- 红色横幅（未检查 / 降级） ---------- */
+.banner { margin: 20px 0; padding: 12px 16px; background: var(--alert-bg);
+          border-left: 4px solid var(--alert); color: #6d1611; font: 13px/1.7 system-ui, sans-serif; }
+.banner strong { color: var(--alert); }
+.banner ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* ---------- 目录 ---------- */
+nav.toc { margin: 28px 0 8px; padding: 16px 20px; background: #faf8f3; border: 1px solid var(--line); }
+nav.toc h2 { font-size: 13px; letter-spacing: .08em; margin: 0 0 10px; padding: 0; border: 0;
+             color: var(--muted); font-family: system-ui, sans-serif; font-weight: 600; }
+nav.toc ol { margin: 0; padding-left: 20px; font: 13px/1.9 system-ui, sans-serif; }
+nav.toc a { color: var(--ink); text-decoration: none; border-bottom: 1px dotted #bbb; }
+nav.toc a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+nav.toc .sev { font-size: 11px; color: var(--muted); margin-left: 6px; }
+
+/* ---------- 单条意见 ---------- */
+.finding { margin: 26px 0 26px; padding: 0 0 22px; border-bottom: 1px dashed var(--line); }
+.finding:last-child { border-bottom: 0; }
+.finding .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.finding .fid { font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--muted);
+                background: #f3efe6; padding: 1px 6px; border-radius: 3px; }
+.finding .ftitle { font-weight: 700; font-size: 15.5px; }
+.finding dl { margin: 10px 0 0; display: grid; grid-template-columns: 84px 1fr; gap: 6px 14px;
+              font: 13.5px/1.75 system-ui, sans-serif; }
+.finding dt { color: var(--muted); }
+.finding dd { margin: 0; }
+.finding .src { font-weight: 600; }
+
+.quote { margin: 6px 0 0; padding: 10px 14px; background: #fbf9f5; border-left: 3px solid var(--line);
+         font-size: 14px; }
+mark { background: var(--mark); color: #8c1d16; text-decoration: underline wavy #c0392b;
+       text-underline-offset: 3px; padding: 0 1px; }
+
+/* ---------- 米黄折叠条 ---------- */
+details.probe { margin-top: 12px; background: var(--band); border: 1px solid var(--band-edge);
+                border-left: 4px solid var(--band-bar); padding: 0 14px; }
+details.probe > summary { cursor: pointer; padding: 9px 0; font: 600 13px/1.6 system-ui, sans-serif;
+                          color: var(--accent); list-style: none; }
+details.probe > summary::-webkit-details-marker { display: none; }
+details.probe > summary::before { content: "▸ "; }
+details.probe[open] > summary::before { content: "▾ "; }
+details.probe details { margin: 0 0 10px; padding-left: 12px; border-left: 1px dotted var(--band-edge); }
+details.probe details > summary { cursor: pointer; font: 12.5px/1.7 system-ui, sans-serif;
+                                  color: var(--muted); padding: 3px 0; }
+details.probe pre { margin: 6px 0 10px; padding: 10px 12px; background: #fffdf8;
+                    border: 1px solid var(--band-edge); overflow-x: auto;
+                    font: 12px/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+
+/* ---------- 空节 / 未检查 ---------- */
+.empty { margin: 10px 0 0; padding: 10px 14px; background: #f7f6f2; border: 1px dashed var(--line);
+         color: var(--muted); font: 13px/1.7 system-ui, sans-serif; }
+.unavailable { margin: 10px 0 0; padding: 12px 16px; background: var(--alert-bg);
+               border: 1px solid #f0c6c2; color: #6d1611; font: 13px/1.75 system-ui, sans-serif; }
+
+/* ---------- 页脚 ---------- */
+footer { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line);
+         font: 12.5px/1.8 system-ui, sans-serif; color: var(--muted); }
+footer p { margin: 4px 0; }
+
+/* ---------- 打印 ---------- */
+@media print {
+  body { background: #fff; padding: 0; font-size: 11pt; }
+  .page { max-width: none; border: 0; box-shadow: none; padding: 0; }
+  details { display: block !important; }
+  details > summary { list-style: none; }
+  .no-print { display: none !important; }
+  a { color: inherit; text-decoration: none; }
+  .finding { break-inside: avoid; }
+}

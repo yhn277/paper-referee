@@ -1,0 +1,6 @@
+_deps/
+__pycache__/
+references/paths.local.yaml
+_run/
+*.pyc
+install.log
